@@ -1,0 +1,6 @@
+{
+  "name": "روزانه",
+  "description": "مدیریت کارهای روزمره شامل خواب، لیست خرید، ورزش، فعالیت‌ها و دخل و خرج هفتگی",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

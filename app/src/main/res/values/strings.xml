@@ -1,0 +1,27 @@
+<resources>
+    <string name="app_name">روزانه</string>
+    <string name="tagline">همراه آرام برای مدیریت خواب، خرید، ورزش، کارها و دخل و خرج هفتگی</string>
+    <string name="sign_in_with_google">ورود با حساب گوگل</string>
+    <string name="sign_out">خروج از حساب</string>
+    <string name="tab_today">امروز</string>
+    <string name="tab_wellness">خواب و ورزش</string>
+    <string name="tab_shopping">خرید</string>
+    <string name="tab_activities">فعالیت‌ها</string>
+    <string name="tab_budget">دخل و خرج</string>
+    <string name="retry">تلاش مجدد</string>
+    <string name="save">ذخیره</string>
+    <string name="cancel">انصراف</string>
+    <string name="delete">حذف</string>
+    <string name="edit">ویرایش</string>
+    <string name="settings_goals">اهداف من</string>
+    <string name="cd_app_logo">نشان اپلیکیشن روزانه</string>
+    <string name="cd_add_item">افزودن مورد جدید</string>
+    <string name="cd_account_menu">حساب کاربری و اهداف</string>
+    <string name="cd_prev_week">هفته قبل</string>
+    <string name="cd_next_week">هفته بعد</string>
+    <string name="cd_edit_item">ویرایش مورد</string>
+    <string name="cd_delete_item">حذف مورد</string>
+    <string name="cd_empty_illustration">تصویر لیست خالی</string>
+    <string name="cd_hero_banner">بنر خوش‌آمدگویی روزانه</string>
+    <string name="cd_today_banner">پس‌زمینه هدر امروز</string>
+</resources>

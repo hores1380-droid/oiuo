@@ -1,0 +1,133 @@
+{
+  "entities": {
+    "SleepLog": {
+      "title": "SleepLog",
+      "description": "Daily sleep tracking entry including bedtime, wake time, duration in minutes, and sleep quality rating.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "dateKey": { "type": "string", "description": "ISO date string YYYY-MM-DD." },
+        "bedtime": { "type": "string", "description": "24h bedtime HH:mm." },
+        "wakeTime": { "type": "string", "description": "24h wake time HH:mm." },
+        "durationMinutes": { "type": "integer", "description": "Total sleep duration in minutes (0..1440)." },
+        "quality": { "type": "integer", "description": "Sleep quality score from 1 to 5." },
+        "note": { "type": "string", "description": "Optional sleep note (max 300 chars)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "dateKey", "bedtime", "wakeTime", "durationMinutes", "quality", "createdAt", "updatedAt"]
+    },
+    "ShoppingItem": {
+      "title": "ShoppingItem",
+      "description": "Shopping list item with category, quantity, estimated price in Toman, priority, and purchased status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "title": { "type": "string", "description": "Item name (1..120 chars)." },
+        "category": { "type": "string", "enum": ["GROCERIES", "HOME", "HEALTH", "TECH", "PERSONAL", "OTHER"] },
+        "quantity": { "type": "string", "description": "Human-readable quantity label (1..40 chars)." },
+        "estimatedPrice": { "type": "integer", "description": "Estimated price in Toman (0..100000000000)." },
+        "purchased": { "type": "boolean", "description": "Whether item has been bought." },
+        "priority": { "type": "string", "enum": ["HIGH", "NORMAL", "LOW"] },
+        "note": { "type": "string", "description": "Optional shopping note (max 300 chars)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "title", "category", "quantity", "estimatedPrice", "purchased", "priority", "createdAt", "updatedAt"]
+    },
+    "Workout": {
+      "title": "Workout",
+      "description": "Exercise and workout session record with type, duration, calories, and completion flag.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "title": { "type": "string", "description": "Workout title (1..120 chars)." },
+        "workoutType": { "type": "string", "enum": ["RUNNING", "WALKING", "GYM", "YOGA", "CYCLING", "SWIMMING", "HOME", "OTHER"] },
+        "dateKey": { "type": "string", "description": "ISO date string YYYY-MM-DD." },
+        "durationMinutes": { "type": "integer", "description": "Workout duration in minutes (1..600)." },
+        "calories": { "type": "integer", "description": "Estimated calories burned (0..10000)." },
+        "completed": { "type": "boolean", "description": "Whether workout is finished." },
+        "note": { "type": "string", "description": "Optional workout note (max 300 chars)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "title", "workoutType", "dateKey", "durationMinutes", "calories", "completed", "createdAt", "updatedAt"]
+    },
+    "DailyActivity": {
+      "title": "DailyActivity",
+      "description": "Daily task or routine activity with category, time slot, priority, and completion status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "title": { "type": "string", "description": "Activity title (1..120 chars)." },
+        "category": { "type": "string", "enum": ["WORK", "STUDY", "FAMILY", "HEALTH", "PERSONAL", "ERRAND", "OTHER"] },
+        "dateKey": { "type": "string", "description": "ISO date string YYYY-MM-DD." },
+        "timeSlot": { "type": "string", "description": "Optional HH:mm time slot (max 10 chars)." },
+        "priority": { "type": "string", "enum": ["HIGH", "NORMAL", "LOW"] },
+        "completed": { "type": "boolean", "description": "Whether activity is completed." },
+        "note": { "type": "string", "description": "Optional activity note (max 300 chars)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "title", "category", "dateKey", "priority", "completed", "createdAt", "updatedAt"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Weekly income or expense record stored in Toman and grouped by weekStartKey (Saturday YYYY-MM-DD).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "title": { "type": "string", "description": "Transaction description (1..120 chars)." },
+        "txType": { "type": "string", "enum": ["INCOME", "EXPENSE"] },
+        "category": { "type": "string", "enum": ["SALARY", "FREELANCE", "GIFT", "FOOD", "SHOPPING", "TRANSPORT", "BILLS", "HEALTH", "FUN", "OTHER"] },
+        "amount": { "type": "integer", "description": "Positive amount in Toman (1..100000000000)." },
+        "dateKey": { "type": "string", "description": "ISO date string YYYY-MM-DD." },
+        "weekStartKey": { "type": "string", "description": "Saturday start-of-week ISO date string YYYY-MM-DD." },
+        "note": { "type": "string", "description": "Optional transaction note (max 300 chars)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "title", "txType", "category", "amount", "dateKey", "weekStartKey", "createdAt", "updatedAt"]
+    },
+    "UserGoals": {
+      "title": "UserGoals",
+      "description": "Personal daily and weekly target goals for sleep, workouts, and budget.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "weeklyBudgetGoal": { "type": "integer", "description": "Target weekly expense limit in Toman (0..100000000000)." },
+        "dailySleepGoalMinutes": { "type": "integer", "description": "Target sleep duration in minutes (180..960)." },
+        "dailyWorkoutGoalMinutes": { "type": "integer", "description": "Target workout duration in minutes (10..300)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "weeklyBudgetGoal", "dailySleepGoalMinutes", "dailyWorkoutGoalMinutes", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/sleepLogs/{logId}": {
+      "schema": { "$ref": "#/entities/SleepLog" },
+      "description": "Per-user daily sleep logs."
+    },
+    "/users/{userId}/shoppingItems/{itemId}": {
+      "schema": { "$ref": "#/entities/ShoppingItem" },
+      "description": "Per-user shopping checklist items."
+    },
+    "/users/{userId}/workouts/{workoutId}": {
+      "schema": { "$ref": "#/entities/Workout" },
+      "description": "Per-user exercise and workout entries."
+    },
+    "/users/{userId}/activities/{activityId}": {
+      "schema": { "$ref": "#/entities/DailyActivity" },
+      "description": "Per-user daily activities and routine tasks."
+    },
+    "/users/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "Per-user weekly income and expense transactions."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/UserGoals" },
+      "description": "Per-user routine and budget goal settings."
+    }
+  }
+}

@@ -1,0 +1,228 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Shared Hardened Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidDateKey(val) {
+      return val is string && val.size() == 10 && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidTimeStr(val) {
+      return val is string && val.size() >= 4 && val.size() <= 5 && val.matches('^[0-9]{1,2}:[0-9]{2}$');
+    }
+
+    function isOptionalNote(data) {
+      return !('note' in data) || (data.note is string && data.note.size() <= 300);
+    }
+
+    function isValidPriority(val) {
+      return val is string && val in ['HIGH', 'NORMAL', 'LOW'];
+    }
+
+    // --- Entity Validation Helpers ---
+    function isValidSleepLog(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             isValidDateKey(data.dateKey) &&
+             isValidTimeStr(data.bedtime) &&
+             isValidTimeStr(data.wakeTime) &&
+             data.durationMinutes is int && data.durationMinutes >= 0 && data.durationMinutes <= 1440 &&
+             data.quality is int && data.quality >= 1 && data.quality <= 5 &&
+             isOptionalNote(data) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidShoppingItem(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.category is string && data.category in ['GROCERIES', 'HOME', 'HEALTH', 'TECH', 'PERSONAL', 'OTHER'] &&
+             data.quantity is string && data.quantity.size() >= 1 && data.quantity.size() <= 40 &&
+             data.estimatedPrice is int && data.estimatedPrice >= 0 && data.estimatedPrice <= 100000000000 &&
+             data.purchased is bool &&
+             isValidPriority(data.priority) &&
+             isOptionalNote(data) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidWorkout(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.workoutType is string && data.workoutType in ['RUNNING', 'WALKING', 'GYM', 'YOGA', 'CYCLING', 'SWIMMING', 'HOME', 'OTHER'] &&
+             isValidDateKey(data.dateKey) &&
+             data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 600 &&
+             data.calories is int && data.calories >= 0 && data.calories <= 10000 &&
+             data.completed is bool &&
+             isOptionalNote(data) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDailyActivity(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.category is string && data.category in ['WORK', 'STUDY', 'FAMILY', 'HEALTH', 'PERSONAL', 'ERRAND', 'OTHER'] &&
+             isValidDateKey(data.dateKey) &&
+             (!('timeSlot' in data) || (data.timeSlot is string && data.timeSlot.size() <= 10)) &&
+             isValidPriority(data.priority) &&
+             data.completed is bool &&
+             isOptionalNote(data) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTransaction(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.txType is string && data.txType in ['INCOME', 'EXPENSE'] &&
+             data.category is string && data.category in ['SALARY', 'FREELANCE', 'GIFT', 'FOOD', 'SHOPPING', 'TRANSPORT', 'BILLS', 'HEALTH', 'FUN', 'OTHER'] &&
+             data.amount is int && data.amount >= 1 && data.amount <= 100000000000 &&
+             isValidDateKey(data.dateKey) &&
+             isValidDateKey(data.weekStartKey) &&
+             isOptionalNote(data) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidUserGoals(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.weeklyBudgetGoal is int && data.weeklyBudgetGoal >= 0 && data.weeklyBudgetGoal <= 100000000000 &&
+             data.dailySleepGoalMinutes is int && data.dailySleepGoalMinutes >= 180 && data.dailySleepGoalMinutes <= 960 &&
+             data.dailyWorkoutGoalMinutes is int && data.dailyWorkoutGoalMinutes >= 10 && data.dailyWorkoutGoalMinutes <= 300 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // --- User-Scoped Subcollections ---
+    match /users/{userId}/sleepLogs/{logId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(logId);
+      allow create: if isOwner(userId) &&
+                       isValidId(logId) &&
+                       incoming().keys().hasAll(['userId', 'dateKey', 'bedtime', 'wakeTime', 'durationMinutes', 'quality', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'dateKey', 'bedtime', 'wakeTime', 'durationMinutes', 'quality', 'note', 'createdAt', 'updatedAt']) &&
+                       isValidSleepLog(incoming());
+      allow update: if isValidSleepLog(incoming()) &&
+                       isOwner(userId) &&
+                       isValidId(logId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['dateKey', 'bedtime', 'wakeTime', 'durationMinutes', 'quality', 'note', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(logId);
+    }
+
+    match /users/{userId}/shoppingItems/{itemId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(itemId);
+      allow create: if isOwner(userId) &&
+                       isValidId(itemId) &&
+                       incoming().keys().hasAll(['userId', 'title', 'category', 'quantity', 'estimatedPrice', 'purchased', 'priority', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'title', 'category', 'quantity', 'estimatedPrice', 'purchased', 'priority', 'note', 'createdAt', 'updatedAt']) &&
+                       isValidShoppingItem(incoming());
+      allow update: if isValidShoppingItem(incoming()) &&
+                       isOwner(userId) &&
+                       isValidId(itemId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'quantity', 'estimatedPrice', 'purchased', 'priority', 'note', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(itemId);
+    }
+
+    match /users/{userId}/workouts/{workoutId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(workoutId);
+      allow create: if isOwner(userId) &&
+                       isValidId(workoutId) &&
+                       incoming().keys().hasAll(['userId', 'title', 'workoutType', 'dateKey', 'durationMinutes', 'calories', 'completed', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'title', 'workoutType', 'dateKey', 'durationMinutes', 'calories', 'completed', 'note', 'createdAt', 'updatedAt']) &&
+                       isValidWorkout(incoming());
+      allow update: if isValidWorkout(incoming()) &&
+                       isOwner(userId) &&
+                       isValidId(workoutId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'workoutType', 'dateKey', 'durationMinutes', 'calories', 'completed', 'note', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(workoutId);
+    }
+
+    match /users/{userId}/activities/{activityId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(activityId);
+      allow create: if isOwner(userId) &&
+                       isValidId(activityId) &&
+                       incoming().keys().hasAll(['userId', 'title', 'category', 'dateKey', 'priority', 'completed', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'title', 'category', 'dateKey', 'timeSlot', 'priority', 'completed', 'note', 'createdAt', 'updatedAt']) &&
+                       isValidDailyActivity(incoming());
+      allow update: if isValidDailyActivity(incoming()) &&
+                       isOwner(userId) &&
+                       isValidId(activityId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'dateKey', 'timeSlot', 'priority', 'completed', 'note', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(activityId);
+    }
+
+    match /users/{userId}/transactions/{txId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(txId);
+      allow create: if isOwner(userId) &&
+                       isValidId(txId) &&
+                       incoming().keys().hasAll(['userId', 'title', 'txType', 'category', 'amount', 'dateKey', 'weekStartKey', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'title', 'txType', 'category', 'amount', 'dateKey', 'weekStartKey', 'note', 'createdAt', 'updatedAt']) &&
+                       isValidTransaction(incoming());
+      allow update: if isValidTransaction(incoming()) &&
+                       isOwner(userId) &&
+                       isValidId(txId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'txType', 'category', 'amount', 'dateKey', 'weekStartKey', 'note', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(txId);
+    }
+
+    match /users/{userId}/settings/{settingId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(settingId);
+      allow create: if isOwner(userId) &&
+                       settingId == 'goals' &&
+                       incoming().keys().hasAll(['userId', 'weeklyBudgetGoal', 'dailySleepGoalMinutes', 'dailyWorkoutGoalMinutes', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'weeklyBudgetGoal', 'dailySleepGoalMinutes', 'dailyWorkoutGoalMinutes', 'createdAt', 'updatedAt']) &&
+                       isValidUserGoals(incoming());
+      allow update: if isValidUserGoals(incoming()) &&
+                       isOwner(userId) &&
+                       settingId == 'goals' &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['weeklyBudgetGoal', 'dailySleepGoalMinutes', 'dailyWorkoutGoalMinutes', 'updatedAt']);
+      allow delete: if isOwner(userId) && settingId == 'goals';
+    }
+  }
+}
